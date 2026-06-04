@@ -1,0 +1,110 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: fems-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_NAME: auth-service
+        SERVICE_PORT: 3001
+    environment:
+      PORT: 3001
+      NODE_ENV: development
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/auth_database
+      JWT_SECRET: fems-dev-jwt-secret-change-in-production
+      JWT_EXPIRES_IN: 15m
+      REFRESH_TOKEN_EXPIRES_DAYS: 7
+      CORS_ORIGIN: http://localhost:5173
+      SERVICE_INTERNAL_KEY: dev-internal-service-key
+      FRONTEND_URL: http://localhost:5173
+      EMAIL_MODE: auto
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3001:3001"
+
+  extinguisher-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_NAME: extinguisher-service
+        SERVICE_PORT: 3003
+    environment:
+      PORT: 3003
+      NODE_ENV: development
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/extinguishers_database
+      JWT_SECRET: fems-dev-jwt-secret-change-in-production
+      CORS_ORIGIN: http://localhost:5173
+      SERVICE_INTERNAL_KEY: dev-internal-service-key
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3003:3003"
+
+  report-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_NAME: report-service
+        SERVICE_PORT: 3007
+    environment:
+      PORT: 3007
+      NODE_ENV: development
+      JWT_SECRET: fems-dev-jwt-secret-change-in-production
+      CORS_ORIGIN: http://localhost:5173
+      SERVICE_INTERNAL_KEY: dev-internal-service-key
+      EXTINGUISHER_SERVICE_URL: http://extinguisher-service:3003
+    depends_on:
+      - auth-service
+      - extinguisher-service
+    ports:
+      - "3007:3007"
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.gateway
+    environment:
+      PORT: 3000
+      CORS_ORIGIN: http://localhost:5173
+      AUTH_SERVICE_URL: http://auth-service:3001
+      EXTINGUISHER_SERVICE_URL: http://extinguisher-service:3003
+      REPORT_SERVICE_URL: http://report-service:3007
+    depends_on:
+      - auth-service
+      - extinguisher-service
+      - report-service
+    ports:
+      - "3000:3000"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api-gateway
+
+volumes:
+  postgres_data:

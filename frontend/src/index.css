@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-stone-100 font-sans text-stone-900 antialiased dark:bg-neutral-950 dark:text-stone-100;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
+  }
+}
+
+@layer components {
+  .page-container {
+    @apply mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8;
+  }
+
+  .surface-card {
+    @apply rounded-lg border border-stone-200 bg-white shadow-panel dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-panel-dark;
+  }
+
+  .surface-muted {
+    @apply bg-stone-50 dark:bg-neutral-900/80;
+  }
+
+  .text-muted {
+    @apply text-stone-600 dark:text-stone-400;
+  }
+
+  .border-subtle {
+    @apply border-stone-200 dark:border-neutral-800;
+  }
+
+  .focus-brand {
+    @apply focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/25;
+  }
+
+  .nav-link-active {
+    @apply border-l-[3px] border-safety-amber bg-neutral-800/90 pl-[calc(0.75rem-3px)] text-white;
+  }
+
+  .nav-link-idle {
+    @apply border-l-[3px] border-transparent pl-3 text-stone-400 hover:bg-neutral-800/50 hover:text-stone-200;
+  }
+}

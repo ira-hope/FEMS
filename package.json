@@ -1,0 +1,38 @@
+{
+  "name": "fems-monorepo",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "services/api-gateway",
+    "services/auth-service",
+    "services/extinguisher-service",
+    "services/report-service"
+  ],
+  "scripts": {
+    "build:shared": "npm run build --workspace=@fems/shared",
+    "postinstall": "npm run build:shared",
+    "dev:gateway": "npm run start:dev --workspace=@fems/api-gateway",
+    "dev:auth": "npm run start:dev --workspace=@fems/auth-service",
+    "dev:extinguisher": "npm run start:dev --workspace=@fems/extinguisher-service",
+    "dev:report": "npm run start:dev --workspace=@fems/report-service",
+    "stop:services": "node scripts/stop-services.mjs",
+    "predev:services": "node scripts/ensure-workspace-deps.mjs && node scripts/ensure-databases.mjs && node scripts/free-ports.mjs",
+    "check:extinguisher-db": "node scripts/check-extinguisher-db.mjs",
+    "ensure-databases": "node scripts/ensure-databases.mjs",
+    "dev:services": "npm run build:shared && concurrently -n gateway,auth,extinguisher,report -c blue,green,magenta,gray \"npm run dev:gateway\" \"npm run dev:auth\" \"npm run dev:extinguisher\" \"npm run dev:report\"",
+    "dev": "npm run predev:services && concurrently -n services,web -c blue,cyan \"npm run dev:services\" \"npm run dev --workspace=@fems/frontend\"",
+    "install:all": "npm install",
+    "create-admin": "node scripts/create-admin.mjs",
+    "reset-databases": "node scripts/reset-databases.mjs",
+    "repair-schema": "node scripts/repair-schema.mjs",
+    "test:apis": "node scripts/test-apis.mjs",
+    "test:auth": "npm test --workspace=@fems/auth-service",
+    "test:smtp": "node scripts/test-smtp.mjs"
+  },
+  "devDependencies": {
+    "bcrypt": "^6.0.0",
+    "concurrently": "^9.2.0",
+    "lodash": "^4.17.21",
+    "pg": "^8.21.0"
+  }
+}
